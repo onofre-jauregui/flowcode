@@ -7,6 +7,13 @@ import { load } from "cheerio";
 export const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 export const normalize = (value: string) => value.replace(/\s+/gu, " ").trim();
 
+export class PublisherReadError extends Error {
+  constructor(readonly reason: string, readonly status?: number) {
+    super(reason);
+    this.name = "PublisherReadError";
+  }
+}
+
 const MAX_BYTES = 800_000;
 const MAX_REDIRECTS = 3;
 
@@ -43,14 +50,14 @@ async function download(url: URL, signal: AbortSignal) {
       const contentType = response.headers["content-type"];
       if (code !== 200 || typeof contentType !== "string" || !/^(text\/html|text\/plain)\b/i.test(contentType)) {
         response.resume();
-        reject(new Error("Source did not return a readable page."));
+        reject(new PublisherReadError("unreadable_response", code));
         return;
       }
       let size = 0;
       const buffers: Buffer[] = [];
       response.on("data", (chunk: Buffer) => {
         size += chunk.length;
-        if (size > MAX_BYTES) response.destroy(new Error("Source exceeds the page budget."));
+        if (size > MAX_BYTES) response.destroy(new PublisherReadError("page_size_limit", code));
         else buffers.push(chunk);
       });
       response.on("error", reject);
@@ -81,7 +88,7 @@ export async function publicPage(value: string, budget: AbortSignal): Promise<{
     const main = $("main").first();
     const content = main.length ? main : $("body");
     const text = normalize(content.text());
-    if (text.length < 80) throw new Error("Source contained too little text.");
+    if (text.length < 80) throw new PublisherReadError("insufficient_text", 200);
     const headline = normalize($("h1").first().text() || $('meta[property="og:title"]').attr("content") || $("title").first().text()).slice(0, 240);
     const links = new Map<string, { url: string; label: string; context: string }>();
     for (const anchor of content.find("a[href]")) {

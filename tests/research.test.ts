@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { OutputLimitError } from "../lib/research/providers";
 import { investigate } from "../lib/research/collect";
 import { documentedPlacements } from "../lib/research/placement-evidence";
-import { sha256 } from "../lib/research/public-page";
+import { sha256, PublisherReadError } from "../lib/research/public-page";
 import type { CompanyFinding, Effort } from "../lib/runs/contracts";
 
 const root = "https://example.com/";
@@ -17,7 +17,7 @@ const activity = {
   feasibility: "open", feasibilitySource: 1, feasibilityQuote: timing, deadline: null, fit: true,
 };
 
-function fixture({ quote = passage, unavailable = false, editable = true, perplexityUnavailable = false, invalidExtraction = false, touchpointQuote = timing, sourcePassage = passage, fit = true, placementQuote = timing, blockedHomepage = false, identityTimeout = false, destinationRecovery = false, truncate = false } = {}) {
+function fixture({ quote = passage, unavailable = false, editable = true, perplexityUnavailable = false, invalidExtraction = false, touchpointQuote = timing, sourcePassage = passage, fit = true, placementQuote = timing, blockedHomepage = false, indexedIdentity = false, identityTimeout = false, destinationRecovery = false, truncate = false } = {}) {
   const answers: unknown[] = [
     { chosen: 0, name: "Example Stores", quote: identity },
     ...(invalidExtraction ? [{ activities: [{ source: -1 }] }] : []),
@@ -44,12 +44,14 @@ function fixture({ quote = passage, unavailable = false, editable = true, perple
       if (perplexityUnavailable) throw new Error("Search unavailable");
       return [programs + "#overview", "https://example.com/events"];
     },
-    async recoverTimedOutPages(urls) {
+    async recoverPublisherPages(urls, _budget, _report, maxAgeHours) {
+      expect(maxAgeHours).toBe(indexedIdentity ? -1 : 0);
       expect(urls).toEqual([root]);
       return [{ headline: "Example Stores", url: root, publisher: "example.com", text: identity,
         sha256: sha256(identity), retrievedAt: new Date().toISOString(), publishedAt: null }];
     },
     async publicPage(url) {
+      if (indexedIdentity && url === root) throw new PublisherReadError("unreadable_response", 403);
       if (identityTimeout && url === root) throw new DOMException("Timed out", "AbortError");
       openedUrls.push(url);
       if (blockedHomepage && url === root) throw new Error("Home page unavailable");
@@ -194,7 +196,7 @@ test("a proposed use can join separately cited packaging and entry evidence", as
     { accepted: [0] },
   ];
   const brief = await investigate(root, "quick", async () => {}, {
-    async recoverTimedOutPages() { return []; },
+    async recoverPublisherPages() { return []; },
     async searchExa() { return [bag, offer]; },
     async searchPerplexity() { throw new Error("Quick uses Exa"); },
     async publicPage(url) {
@@ -285,4 +287,8 @@ test("an empty first draft triggers a targeted official source search before a s
   const brief = await run();
   expect(searchCalls.some(call => call.domains?.includes("example.com") && String(call.query).includes(passage))).toBe(true);
   expect(brief.possibleUses?.[0]?.destinationUrl).toBe(root + "register");
+});
+
+test("public indexed publisher text supports identity after an unreadable direct response", async () => {
+  expect((await fixture({ indexedIdentity: true }).run()).domain).toBe("example.com");
 });

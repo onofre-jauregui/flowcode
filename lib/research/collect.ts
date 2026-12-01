@@ -4,10 +4,10 @@ import { capabilities, catalog, capabilityEvidence } from "../opportunities/cata
 import { assessEligibility, QUALIFICATION_POLICY_VERSION, type CandidatePlacement } from "../qualification/policy";
 import type { Brief, CompanyFinding, Effort, Evidence, Proposal, SearchCoverage } from "../runs/contracts";
 import { documentedPlacements, type GroundedPlacement } from "./placement-evidence";
-import { OutputLimitError, reasoningProvider, recoverTimedOutPages, searchExa, searchPerplexity } from "./providers";
-import { normalize, publicPage, sha256 } from "./public-page";
+import { OutputLimitError, reasoningProvider, recoverPublisherPages, searchExa, searchPerplexity } from "./providers";
+import { normalize, publicPage, PublisherReadError, sha256 } from "./public-page";
 
-const promptVersion = "2026-11-30.16";
+const promptVersion = "2026-12-01.17";
 const identityPrompt = "Identify the one company explicitly represented on these pages. Return {chosen:number,name:string,quote:string} with the index into pages and an exact quote establishing the identity. For ambiguity or inadequate evidence return {chosen:-1,name:'',quote:''}. Do not use directories, media, or social platforms as the official company domain.";
 const extractionPrompt = [
   "Extract up to five distinct public campaigns, products, initiatives or offers from the verified company's pages. Include a documented recurring in-person program even if the source is older. Distinguish the recurring program from a dated example or a historical edition.",
@@ -95,7 +95,7 @@ const channelPlans = {
   deep: ["Brand site", "Newsroom and campaigns", "Events and registration", "Retail, packaging and partners"],
 };
 
-const researchProviders = { searchExa, searchPerplexity, publicPage, reasoningProvider, recoverTimedOutPages };
+const researchProviders = { searchExa, searchPerplexity, publicPage, reasoningProvider, recoverPublisherPages };
 
 function rankedUrls(exa: string[], perplexity: string[], maximum: number) {
   const urls = new Set<string>();
@@ -197,29 +197,34 @@ export async function investigate(
     const outcomes = await Promise.allSettled(selected.map(url => providers.publicPage(url, budget)));
     const pages = new Map<string, Page>();
     const timedOut: string[] = [];
+    const indexed: string[] = [];
     outcomes.forEach((item, index) => {
       if (item.status === "fulfilled") {
         audit("page.fetched", { requested: selected[index], page: item.value, duplicate: pages.has(item.value.sha256) });
         researchUsage.openedPages++;
         pages.set(item.value.sha256, item.value);
       } else {
-        audit("page.failed", { requested: selected[index], ...failureInfo(item.reason) });
+        const readError = item.reason instanceof PublisherReadError ? item.reason : undefined;
+        audit("page.failed", { requested: selected[index], ...failureInfo(item.reason), reason: readError?.reason, status: readError?.status });
+        if (readError && ![401, 404, 410, 451].includes(readError.status ?? 0)) indexed.push(selected[index]);
         if (item.reason instanceof Error && item.reason.name === "AbortError") timedOut.push(selected[index]);
       }
     });
     let recovered = 0;
-    if (timedOut.length && !budget.aborted) {
-      audit("pages.recovery.request", { provider: "exa", urls: timedOut, maxAgeHours: 0 });
+    for (const [urls, maxAgeHours] of [[timedOut, 0], [indexed, -1]] as const) {
+      if (!urls.length || budget.aborted) continue;
+      audit("pages.recovery.request", { provider: "exa", urls, maxAgeHours });
       try {
         let reportedUsd: number | undefined;
-        const copies = await providers.recoverTimedOutPages(timedOut, budget, usd => { reportedUsd = usd; });
-        recovered = new Set(copies.map(page => page.url)).size;
+        const copies = await providers.recoverPublisherPages(urls, budget, usd => { reportedUsd = usd; }, maxAgeHours);
+        const count = new Set(copies.map(page => page.url)).size;
+        recovered += count;
         for (const page of copies) {
           audit("page.fetched", { requested: page.url, provider: "exa", page, duplicate: pages.has(page.sha256) });
           pages.set(page.sha256, page);
         }
-        researchUsage.openedPages += recovered;
-        audit("pages.recovery.result", { recovered, reportedUsd });
+        researchUsage.openedPages += count;
+        audit("pages.recovery.result", { recovered: count, reportedUsd, maxAgeHours });
       } catch (error) { audit("pages.recovery.failed", failureInfo(error)); }
     }
     return { pages: [...pages.values()], failed: outcomes.filter(item => item.status === "rejected").length - recovered };

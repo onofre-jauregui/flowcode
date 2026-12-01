@@ -28,13 +28,13 @@ export async function searchExa(query: string, count: number, budget: AbortSigna
 }
 
 /** Recover publisher text only. Search snippets and generated summaries cannot become evidence. */
-export async function recoverTimedOutPages(urls: string[], budget: AbortSignal, report?: ReportPrice): Promise<Awaited<ReturnType<typeof publicPage>>[]> {
+export async function recoverPublisherPages(urls: string[], budget: AbortSignal, report?: ReportPrice, maxAgeHours = 0): Promise<Awaited<ReturnType<typeof publicPage>>[]> {
   const key = process.env.EXA_API_KEY;
   if (!key) throw new Error("EXA_API_KEY is missing.");
   const response = await fetch("https://api.exa.ai/contents", {
     method: "POST",
     headers: { "x-api-key": key, "Content-Type": "application/json" },
-    body: JSON.stringify({ urls, text: { maxCharacters: 13000 }, maxAgeHours: 0, livecrawlTimeout: 12000 }),
+    body: JSON.stringify({ urls, text: { maxCharacters: 13000 }, maxAgeHours, livecrawlTimeout: 12000 }),
     signal: AbortSignal.any([budget, AbortSignal.timeout(18000)]),
   });
   if (!response.ok) throw new Error("Exa page retrieval unavailable.");
@@ -46,7 +46,7 @@ export async function recoverTimedOutPages(urls: string[], budget: AbortSignal, 
   return results.flatMap(item => {
     const text = normalize(item.text ?? "").slice(0, 13000);
     if (!urls.includes(item.url) || text.length < 80) return [];
-    return [{ headline: item.title ?? "", url: item.url, publisher: new URL(item.url).hostname,
+    return [{ headline: item.title ?? "", url: item.url, publisher: new URL(item.url).hostname + (maxAgeHours === -1 ? " (indexed copy)" : ""),
       text, sha256: sha256(text), retrievedAt: new Date().toISOString(), publishedAt: null }];
   });
 }
