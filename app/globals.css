@@ -179,8 +179,9 @@ h1 { font-size: clamp(32px, 4.3vw, 53px); line-height: 1.06; letter-spacing: -.0
 .sign-in-google-mark { position: absolute; inset-inline-start: 14px; width: 18px; height: 18px; background: center / contain no-repeat url("./investigations/google-sign-in-mark.png"); }
 .sign-in-divider { display: flex; align-items: center; gap: 12px; margin: 19px 0; color: var(--muted); font-size: .8125rem; }
 .sign-in-divider::before, .sign-in-divider::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
-.email-sign-in, .sign-in-field { display: grid; min-width: 0; }
+.email-sign-in, .reviewer-sign-in, .sign-in-field { display: grid; min-width: 0; }
 .email-sign-in { gap: 13px; }
+.reviewer-sign-in { gap: 16px; }
 .sign-in-field { gap: 7px; }
 .sign-in-field label { font-size: .875rem; font-weight: 650; }
 .sign-in-field input { width: 100%; min-height: 48px; padding: 10px 13px; border: 1px solid var(--control-border); border-radius: 9px; background: var(--canvas); font-size: 1rem; }

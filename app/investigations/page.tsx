@@ -33,10 +33,12 @@ async function PrivateWorkspace({ searchParams }: PageProps<"/investigations">) 
         </button>
       </form>
       <div className="sign-in-divider" aria-hidden="true">or</div>
-    <form action="/auth/reviewer" method="post" className="sign-in-form">
-        <label htmlFor="reviewer-code">Reviewer access code</label>
-        <input id="reviewer-code" name="code" type="password" autoComplete="current-password" required minLength={12} maxLength={128} />
-        <button className="sign-in-button" type="submit">Open reviewer workspace</button>
+      <form action="/auth/reviewer" method="post" className="reviewer-sign-in">
+        <div className="sign-in-field">
+          <label htmlFor="reviewer-code">Reviewer access code</label>
+          <input id="reviewer-code" name="code" type="password" placeholder="Enter your access code" autoComplete="current-password" required minLength={12} maxLength={128} />
+        </div>
+        <button className="sign-in-button sign-in-submit" type="submit">Open reviewer workspace</button>
       </form>
     </> : <header className="sign-in-heading">
       <h1>Sign in</h1>
