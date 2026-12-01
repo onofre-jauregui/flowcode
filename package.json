@@ -1,0 +1,47 @@
+{
+  "name": "flowcode",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint --max-warnings=0",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "bun test",
+    "worker": "bun run worker:build && node dist/worker.mjs",
+    "test:db": "node tests/postgres-isolation.mjs",
+    "verify": "bun run lint && bun run typecheck && bun test && bun run test:db && bun run build && bun run test:http && bun run worker:build",
+    "test:http": "node tests/http-smoke.mjs && node tests/http-smoke.mjs --mock-auth",
+    "worker:build": "bun build scripts/worker.ts --target=node --packages=external --env=disable --outfile=dist/worker.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.12.0",
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "^2.119.2",
+    "cheerio": "1.2.0",
+    "ipaddr.js": "2.5.0",
+    "next": "16.4.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.5.17",
+    "@types/bun": "1.3.13",
+    "@types/node": "24.19.2",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "typescript": "^5"
+  },
+  "packageManager": "bun@1.3.13",
+  "trustedDependencies": [
+    "sharp",
+    "unrs-resolver"
+  ],
+  "engines": {
+    "node": ">=24 <25"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "asOf": 1795392000000,
+  "policyVersion": "v1",
+  "catalog": {
+    "version": "fixture-v1",
+    "entries": [
+      {
+        "id": "qr-registration",
+        "evidenceId": "flow-qr-1",
+        "passage": "Fixture capability: link a scannable code to an existing registration page."
+      }
+    ]
+  },
+  "snapshot": {
+    "id": "sample-venue-v1",
+    "coverage": "complete",
+    "sources": [
+      { "id": "show", "passage": "The fictional Sample Venue is hosting a January show. Guests can reserve seats online." },
+      { "id": "screen", "passage": "January show graphics can be updated on the venue screens through December 1." },
+      { "id": "print", "passage": "The January show signs have been printed and will not be revised." }
+    ],
+    "placements": [
+      {
+        "id": "venue-screen",
+        "activity": {
+          "state": "confirmed",
+          "evidenceIds": ["show"],
+          "audienceAction": "Reserve a seat",
+          "window": { "kind": "dated", "endsAt": 1801457999000 }
+        },
+        "fit": { "state": "confirmed", "capabilityId": "qr-registration" },
+        "timing": { "state": "confirmed", "evidenceIds": ["screen"], "deadline": 1796187599000 }
+      },
+      {
+        "id": "printed-signs",
+        "activity": {
+          "state": "confirmed",
+          "evidenceIds": ["show"],
+          "audienceAction": "Reserve a seat",
+          "window": { "kind": "dated", "endsAt": 1801457999000 }
+        },
+        "fit": { "state": "confirmed", "capabilityId": "qr-registration" },
+        "timing": { "state": "ruled_out", "evidenceIds": ["print"] }
+      }
+    ]
+  }
+}
