@@ -42,7 +42,7 @@ export async function recoverPublisherPages(urls: string[], budget: AbortSignal,
   trackExaPrice(body, report);
   const { results } = z.object({ results: z.array(z.object({
     url: z.url(), text: z.string().nullish(), title: z.string().nullish(),
-  })) }).parse(await response.json());
+  })) }).parse(body);
   return results.flatMap(item => {
     const text = normalize(item.text ?? "").slice(0, 13000);
     if (!urls.includes(item.url) || text.length < 80) return [];
