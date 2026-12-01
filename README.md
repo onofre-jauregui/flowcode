@@ -6,7 +6,7 @@ Enter a company name or website to research its public activities and see where 
 
 Sign in with Google or the separately shared reviewer code. Type a company name, select its domain, and start Quick research. Browse Current activity, Flowcode fit, and Evidence. Follow a citation to check the claim against the publisher. History reopens a saved investigation without another provider call.
 
-**Example from a live Home Depot run.** The company describes in-store Kids Workshops. A proposed sign at the workshop entrance could direct parents to the official registration page. The source supports the program and the online action. Actual availability depends on the selected workshop and location. [Company article](https://ecoactions.homedepot.com/blog/home-depot-kids-workshops/) · [Customer destination](https://www.homedepot.com/kids)
+**Michaels case study.** Quick surfaced an existing scan-to-order experience in the Knit & Sew Shop. Flowcode could help Michaels compare scans across fabric samples. Deep surfaced different opportunities, including a proposed Kids Club sign linking parents to the holiday event schedule. Quick returned six findings and Deep returned ten, with three possible uses in each brief. The full write-up includes the original sources and explains which ideas still need verification. [Read the Michaels write-up (PDF)](docs/Flowcode-Prospect-Review-Full-Writeup.pdf)
 
 ## How it works
 
